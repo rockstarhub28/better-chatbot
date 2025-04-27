@@ -1,7 +1,7 @@
 import { insertProjectAction } from "@/app/api/chat/actions";
 import { Lightbulb, Loader } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { PropsWithChildren, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { mutate } from "swr";
 import { safe } from "ts-safe";
@@ -14,20 +14,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "ui/dialog";
 import { Input } from "ui/input";
 import { Label } from "ui/label";
 import { handleErrorWithToast } from "ui/shared-toast";
 
-interface CreateProjectPopupProps {
-  isOpen: boolean;
-  onOpenChange: (open: boolean) => void;
-}
-
-export function CreateProjectPopup({
-  isOpen,
-  onOpenChange,
-}: CreateProjectPopupProps) {
+export function CreateProjectPopup({ children }: PropsWithChildren) {
+  const [isOpen, setIsOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [name, setName] = useState("");
   const router = useRouter();
@@ -36,7 +30,7 @@ export function CreateProjectPopup({
     safe(() => setIsLoading(true))
       .map(() => insertProjectAction({ name }))
       .watch(() => setIsLoading(false))
-      .ifOk(() => onOpenChange(false))
+      .ifOk(() => setIsOpen(false))
       .ifOk(() => toast.success("Project created"))
       .ifOk(() => mutate("projects"))
       .ifOk((project) => router.push(`/project/${project.id}`))
@@ -50,7 +44,8 @@ export function CreateProjectPopup({
   }, [isOpen]);
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-[500px] bg-card">
         <DialogHeader>
           <DialogTitle>Project</DialogTitle>
@@ -80,7 +75,7 @@ export function CreateProjectPopup({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="eg. Korea Trip Plan"
-            className="w-full"
+            className="w-full bg-card"
           />
         </div>
         <DialogFooter>
